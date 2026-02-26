@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>EZ Baccarat — EG Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0e1a;font-family:'Inter',-apple-system,sans-serif;color:#e2e8f0}
+.wrap{max-width:480px;margin:0 auto}
+.hdr{padding:16px 16px 10px;background:linear-gradient(180deg,#0f172a,#0a0e1a);border-bottom:1px solid #1e293b;position:sticky;top:0;z-index:10}
+.hdr-top{display:flex;justify-content:space-between;align-items:baseline}
+.ez{font-size:10px;font-weight:800;letter-spacing:3px;color:#f59e0b}
+.ttl{font-size:20px;font-weight:900;background:linear-gradient(135deg,#e2e8f0,#94a3b8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.inf{font-family:monospace;font-size:11px;color:#475569;text-align:right}
+.tabs{display:flex;gap:3px;margin-top:10px;background:#1e293b;border-radius:8px;padding:2px}
+.tb{flex:1;padding:7px 0;border:none;border-radius:6px;cursor:pointer;font-size:10px;font-weight:800;letter-spacing:1.5px;background:transparent;color:#64748b;transition:all .15s}
+.tb.ad{background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff}
+.tb.ap{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
+.tb.as{background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff}
+.ct{padding:16px;padding-bottom:80px}
+.br{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.mb{padding:5px 12px;border-radius:6px;border:1px solid #334155;background:#1e293b;font-size:12px;font-weight:700;cursor:pointer}
+.mb.s{border-width:2px}
+.tr{display:flex;gap:8px;margin-bottom:12px}
+.tg{padding:4px 10px;border-radius:6px;border:1px solid #334155;background:#1e293b;font-size:11px;font-weight:700;cursor:pointer}
+.tg.op{background:#10b98120;color:#10b981}
+.tg.ob{background:#f59e0b20;color:#f59e0b}
+.tg.off{color:#64748b}
+.cd{background:#1e293b;border-radius:12px;border:1px solid #334155;margin-bottom:14px;overflow:hidden}
+.cb{padding:14px}
+.cw{padding:12px 8px 4px}
+.ct2{font-size:11px;color:#94a3b8;font-weight:600;text-align:center;margin-bottom:4px}
+.cn{font-size:10px;color:#475569;text-align:center;padding:0 8px 6px}
+.cc{position:relative;height:260px}
+.st{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+.g3{display:grid;grid-template-columns:60px 1fr 1fr;gap:2px 8px;font-size:11px}
+.g35{display:grid;grid-template-columns:50px 1fr 1fr;gap:6px}
+.ch{color:#475569;font-weight:700}
+.cl{padding:4px 0;border-top:1px solid #0f172a}
+.cll{color:#94a3b8;font-weight:600}
+.mn{font-family:monospace;font-weight:800}
+.gn{color:#10b981}.or{color:#f59e0b}.rd{color:#dc2626}.pu{color:#c084fc}.bl{color:#818cf8}
+.dm{color:#475569;font-size:10px}
+.ht{margin-top:10px;padding:8px 10px;border-radius:8px;font-size:12px}
+.hg{background:#10b98110;border:1px solid #10b98130;color:#a7f3d0}
+.ho{background:#f59e0b10;border:1px solid #f59e0b30;color:#fde68a}
+.hp{background:#c084fc10;border:1px solid #c084fc30;color:#e9d5ff}
+.pb{border-radius:6px;padding:4px 8px}
+.pp{background:#10b98108;border:1px solid #10b98120}
+.ppb{background:#f59e0b08;border:1px solid #f59e0b20}
+.pl2{font-size:9px;font-weight:700}
+.pv{font-size:12px;color:#e2e8f0;font-weight:700;font-family:monospace}
+.pe{font-size:11px;font-weight:800;font-family:monospace}
+.sc{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;margin-bottom:4px}
+.sn{font-size:12px;color:#e2e8f0;font-weight:600}
+.sd{font-size:10px;color:#64748b;margin-top:2px;font-family:monospace}
+.se{font-family:monospace;font-size:16px;font-weight:900}
+.sg{font-size:9px;font-weight:800;padding:1px 6px;border-radius:4px;margin-top:2px;display:inline-block}
+.gw{background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);border:1px solid #334155;border-radius:14px;padding:18px 16px;margin-bottom:16px;position:relative;overflow:hidden;text-align:center}
+.cx{display:inline-block;border-radius:8px;padding:6px 12px;font-size:11px;margin:4px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+// ── MATH ENGINE (identical to JSX) ──
+var PROBS=[.4360636017719899,.4117033909467267,.09515596802363312,.02253382086037808,.03454321839641582];
+var BR=350000;
+function collection(s){if(s<301)return 5;if(s<1201)return 9;if(s<3601)return 16;if(s<7201)return 26;return 46}
+function computeEG(bk,pl,dr,pa){
+  var b=[bk,pl,0,dr,pa],s=0,i;for(i=0;i<5;i++)s+=b[i];
+  var c=collection(s);
+  var p=[s-2*b[0]-c,s-2*b[1]-c,b[3]+b[4]-8*b[2]-c,s-b[0]-41*b[3]-c,s-2*b[1]-26*b[4]-c];
+  var f=1/BR,x=1;for(i=0;i<5;i++)x*=Math.pow(1+f*p[i],PROBS[i]);return(x-1)*BR;
+}
+var MAINS=[500,1000,2000,3000,5000,7000,10000];
+var MC={500:"#fb923c",1000:"#f472b6",2000:"#f59e0b",3000:"#10b981",5000:"#6366f1",7000:"#ec4899",10000:"#14b8a6"};
+
+// ── findCap (identical to JSX, step=25) ──
+function findCap(mt,main,side,step,maxv){
+  step=step||25;maxv=maxv||3000;
+  var pk=-999,pa=0,cap=null;
+  for(var a=0;a<=maxv;a+=step){
+    var eg;
+    if(side==="dragon") eg=computeEG(mt==="banker"?main:0,mt==="player"?main:0,a,0);
+    else eg=computeEG(mt==="banker"?main:0,mt==="player"?main:0,0,a);
+    if(eg>pk){pk=eg;pa=a}
+    if(a>pa&&eg<=0&&cap===null)cap=a;
+  }
+  return{peakEG:Math.round(pk*10)/10,peakAmt:pa,capAmt:cap||">"+maxv};
+}
+
+// ── STATE ──
+var S={tab:"DRAGON",main:5000,showP:true,showB:true};
+var activeChart=null;
+
+// ── PRECOMPUTE (identical to JSX useMemo blocks) ──
+
+// caps - same as JSX lines 82-93
+var capsD={};
+MAINS.forEach(function(m){
+  capsD[m]={
+    dragon_player:findCap("player",m,"dragon"),
+    dragon_banker:findCap("banker",m,"dragon"),
+    panda_player:findCap("player",m,"panda",25,3500),
+    panda_banker:findCap("banker",m,"panda",25,3500)
+  };
+});
+
+// combinedPeaks - same as JSX lines 108-124
+var combPeaks={};
+MAINS.forEach(function(m){
+  var bP={eg:-999,d:0,pa:0},bB={eg:-999,d:0,pa:0};
+  for(var d=0;d<=1500;d+=50){
+    for(var pa=0;pa<=2500;pa+=50){
+      var eP=computeEG(0,m,d,pa),eB=computeEG(m,0,d,pa);
+      if(eP>bP.eg)bP={eg:eP,d:d,pa:pa};
+      if(eB>bB.eg)bB={eg:eB,d:d,pa:pa};
+    }
+  }
+  combPeaks[m]={player:bP,banker:bB};
+});
+
+// combinedCaps - same as JSX lines 126-141
+var combCaps={};
+MAINS.forEach(function(m){
+  function fc(isB){
+    var pk=-999,pa=0,cap=null;
+    for(var s=0;s<=2500;s+=25){
+      var eg=isB?computeEG(m,0,s,s):computeEG(0,m,s,s);
+      if(eg>pk){pk=eg;pa=s}
+      if(s>pa&&eg<=0&&cap===null)cap=s;
+    }
+    return{peakEG:Math.round(pk*10)/10,peakAmt:pa,cap:cap||">2500"};
+  }
+  combCaps[m]={player:fc(false),banker:fc(true)};
+});
+
+// scenarios - same as JSX lines 143-159
+var scenarios=[
+  {bk:0,pl:0,dr:400,pa:2800,note:"$400 D + $2800 Pa"},
+  {bk:10000,pl:500,dr:1600,pa:800,note:"10K B + $500 P + $1600 D + $800 Pa"},
+  {bk:1000,pl:1000,dr:0,pa:2700,note:"1K B + 1K P + $2700 Pa"},
+  {bk:0,pl:2000,dr:1500,pa:200,note:"2K P + $1500 D + $200 Pa"},
+  {bk:10000,pl:1000,dr:1800,pa:2800,note:"10K B + 1K P + $1800 D + $2800 Pa"},
+  {bk:0,pl:0,dr:1500,pa:400,note:"$1500 D + $400 Pa"},
+  {bk:1500,pl:1000,dr:0,pa:2800,note:"$1500 B + 1K P + $2800 Pa"},
+  {bk:10000,pl:0,dr:1800,pa:2100,note:"10K B + $1800 D + $2100 Pa"},
+  {bk:0,pl:10000,dr:200,pa:600,note:"10K P + $200 D + $600 Pa"},
+  {bk:2000,pl:2000,dr:2000,pa:1400,note:"2K B + 2K P + 2K D + $1400 Pa"},
+  {bk:2000,pl:500,dr:1700,pa:2600,note:"2K B + $500 P + $1700 D + $2600 Pa"},
+  {bk:500,pl:5000,dr:1200,pa:2700,note:"$500 B + 5K P + $1200 D + $2700 Pa"},
+  {bk:1000,pl:1500,dr:1900,pa:800,note:"1K B + $1500 P + $1900 D + $800 Pa"},
+  {bk:0,pl:7000,dr:800,pa:2500,note:"7K P + $800 D + $2500 Pa"},
+  {bk:3000,pl:500,dr:0,pa:3000,note:"3K B + $500 P + 3K Pa"}
+].map(function(s){
+  return {bk:s.bk,pl:s.pl,dr:s.dr,pa:s.pa,note:s.note,
+    eg:Math.round(computeEG(s.bk,s.pl,s.dr,s.pa)*10)/10};
+}).sort(function(a,b){return b.eg-a.eg});
+
+// ── CHART.JS ZERO LINE PLUGIN ──
+Chart.register({id:"zeroLine",afterDraw:function(chart){
+  var y=chart.scales.y;if(!y)return;
+  var px=y.getPixelForValue(0);if(px<y.top||px>y.bottom)return;
+  var ctx=chart.ctx;ctx.save();ctx.strokeStyle="#dc262680";ctx.lineWidth=2;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(chart.chartArea.left,px);ctx.lineTo(chart.chartArea.right,px);ctx.stroke();ctx.restore();
+}});
+
+// ── GENERATE CHART DATA (matching JSX useMemo exactly) ──
+function genDragonData(m){
+  // JSX: d from 0 to 2500, step 25
+  var pD=[],bD=[];
+  for(var d=0;d<=2500;d+=25){
+    pD.push({x:d,y:Math.round(computeEG(0,m,d,0)*100)/100});
+    bD.push({x:d,y:Math.round(computeEG(m,0,d,0)*100)/100});
+  }
+  return{pD:pD,bD:bD,max:2500};
+}
+function genPandaData(m){
+  // JSX: p from 0 to 3500, step 25
+  var pD=[],bD=[];
+  for(var p=0;p<=3500;p+=25){
+    pD.push({x:p,y:Math.round(computeEG(0,m,0,p)*100)/100});
+    bD.push({x:p,y:Math.round(computeEG(m,0,0,p)*100)/100});
+  }
+  return{pD:pD,bD:bD,max:3500};
+}
+function genCombinedData(m){
+  // JSX: s from 0 to 2000, step 25
+  var pD=[],bD=[];
+  for(var s=0;s<=2000;s+=25){
+    pD.push({x:s,y:Math.round(computeEG(0,m,s,s)*100)/100});
+    bD.push({x:s,y:Math.round(computeEG(m,0,s,s)*100)/100});
+  }
+  return{pD:pD,bD:bD,max:2000};
+}
+
+// ── RENDER HELPERS ──
+function mainBtns(){
+  var h='<div class="br">';
+  MAINS.forEach(function(m){
+    var sel=S.main===m;
+    h+='<button class="mb'+(sel?' s':'')+'" style="color:'+MC[m]+';'+(sel?'border-color:'+MC[m]+';background:'+MC[m]+'20':'')+'" onclick="setMain('+m+')">$'+(m/1000)+'K</button>';
+  });
+  return h+'</div>';
+}
+function toggleBtns(){
+  return '<div class="tr"><button class="tg '+(S.showP?'op':'off')+'" onclick="toggleP()">'+(S.showP?'✓':'○')+' Player Main</button><button class="tg '+(S.showB?'ob':'off')+'" onclick="toggleB()">'+(S.showB?'✓':'○')+' Banker Main</button></div>';
+}
+
+// ── MAIN RENDER ──
+function render(){
+  var app=document.getElementById("app"),t=S.tab,m=S.main;
+  var h='<div class="hdr"><div class="hdr-top"><div><div class="ez">EZ BACCARAT</div><div class="ttl">PLAYER vs BANKER EG</div></div><div class="inf">$350K · TC0<br>GARDENS</div></div><div class="tabs">';
+  h+='<button class="tb'+(t==="DRAGON"?' ad':'')+'" onclick="setTab(\'DRAGON\')">🐉 DRAGON</button>';
+  h+='<button class="tb'+(t==="PANDA"?' ap':'')+'" onclick="setTab(\'PANDA\')">🐼 PANDA</button>';
+  h+='<button class="tb'+(t==="SCENARIOS"?' as':'')+'" onclick="setTab(\'SCENARIOS\')">🐼⟷🐉</button>';
+  h+='</div></div><div class="ct">';
+
+  // ── DRAGON / PANDA TABS ──
+  if(t==="DRAGON"||t==="PANDA"){
+    var side=t==="DRAGON"?"Dragon":"Panda";
+    h+=mainBtns()+toggleBtns();
+    h+='<div class="cd"><div class="cw"><div class="ct2">EG vs '+side+' Bet — $'+(m/1000)+'K Main</div><div class="cc"><canvas id="chart1"></canvas></div></div></div>';
+
+    // Caps table
+    var isDr=t==="DRAGON";
+    h+='<div class="cd"><div class="cb"><div class="st '+(isDr?'rd':'gn')+'">'+t+' HARD CAPS — Player vs Banker</div>';
+    h+='<div class="g3"><div class="ch">Main</div><div class="ch gn" style="text-align:center">🟢 Player</div><div class="ch or" style="text-align:center">🟡 Banker</div>';
+    MAINS.forEach(function(m2){
+      var dp=isDr?capsD[m2].dragon_player:capsD[m2].panda_player;
+      var db=isDr?capsD[m2].dragon_banker:capsD[m2].panda_banker;
+      h+='<div class="cl cll">$'+(m2/1000)+'K</div>';
+      h+='<div class="cl" style="text-align:center"><span class="mn gn">$'+dp.capAmt+'</span> <span class="dm">pk@$'+dp.peakAmt+'</span></div>';
+      h+='<div class="cl" style="text-align:center"><span class="mn or">$'+db.capAmt+'</span> <span class="dm">pk@$'+db.peakAmt+'</span></div>';
+    });
+    h+='</div>';
+    if(isDr) h+='<div class="ht hg">💡 Player mains extend Dragon cap by <b>~$140–$350</b> over Banker mains (up to $5K). Above $7.2K action the $46 fee crushes both.</div>';
+    else h+='<div class="ht ho">💡 <b>REVERSED from Dragon!</b> Banker mains extend Panda cap by <b>~$270–$710</b> over Player (up to $5K). The $7.2K fee cliff amplifies the gap massively at higher action.</div>';
+    h+='</div></div>';
+  }
+
+  // ── SCENARIOS TAB ──
+  if(t==="SCENARIOS"){
+    // Header
+    h+='<div class="gw"><div style="font-size:28px;margin-bottom:6px;letter-spacing:4px">🐼 ⟷ 🐉</div>';
+    h+='<div style="font-size:16px;font-weight:900;letter-spacing:2px;background:linear-gradient(90deg,#10b981 0%,#94a3b8 40%,#94a3b8 60%,#dc2626 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent">PANDA vs DRAGON</div>';
+    h+='<div style="font-size:11px;color:#64748b;margin-top:6px;line-height:1.6;max-width:320px;margin:6px auto 0">They cushion each other. Dragon $ reduce Panda variance and Panda $ reduce Dragon variance — when both are present, the caps stretch further.</div>';
+    h+='<div style="margin-top:12px">';
+    h+='<span class="cx" style="background:#10b98110;border:1px solid #10b98130"><span class="gn" style="font-weight:800">🐼 Panda</span> <span style="color:#64748b">cushioned by</span> <span class="or" style="font-weight:700">Banker $</span></span>';
+    h+=' <span class="cx" style="background:#dc262610;border:1px solid #dc262630"><span class="rd" style="font-weight:800">🐉 Dragon</span> <span style="color:#64748b">cushioned by</span> <span class="gn" style="font-weight:700">Player $</span></span>';
+    h+='</div></div>';
+
+    h+=mainBtns()+toggleBtns();
+
+    // Combined chart
+    h+='<div class="cd"><div class="cw"><div class="ct2">EG vs Equal Dragon + Panda — $'+(m/1000)+'K Main</div><div class="cc"><canvas id="chart1"></canvas></div>';
+    h+='<div class="cn">X-axis = amount on EACH side (e.g. $500 = $500 Dragon + $500 Panda)</div></div></div>';
+
+    // Peak combos table
+    h+='<div class="cd"><div class="cb"><div class="st pu">🏆 ABSOLUTE PEAK D+P COMBOS</div>';
+    h+='<div style="font-size:10px;color:#64748b;margin-bottom:10px">Optimal Dragon + Panda amounts that maximize EG for each main bet level.</div>';
+    MAINS.forEach(function(m2,i){
+      var pk=combPeaks[m2];
+      h+='<div class="g35" style="padding:8px 0;'+(i>0?'border-top:1px solid #0f172a':'')+'"><div style="color:'+MC[m2]+';font-weight:800;font-size:13px;font-family:monospace">$'+(m2/1000)+'K</div>';
+      h+='<div class="pb pp"><div class="pl2 gn">🟢 PLAYER MAIN</div><div class="pv">D:$'+pk.player.d+' Pa:$'+pk.player.pa+'</div><div class="pe gn">+'+pk.player.eg.toFixed(0)+' EG</div></div>';
+      h+='<div class="pb ppb"><div class="pl2 or">🟡 BANKER MAIN</div><div class="pv">D:$'+pk.banker.d+' Pa:$'+pk.banker.pa+'</div><div class="pe or">+'+pk.banker.eg.toFixed(0)+' EG</div></div></div>';
+    });
+    h+='<div class="ht hp">💡 Banker mains peak <b>higher</b> when both sides are present — the Panda cushion dominates. Player mains want <b>more Dragon, less Panda</b>. Banker mains want the reverse.</div>';
+    h+='</div></div>';
+
+    // Equal D+P Caps
+    h+='<div class="cd"><div class="cb"><div class="st pu">EQUAL D+P CAPS — Where EG hits zero</div>';
+    h+='<div class="g3" style="grid-template-columns:50px 1fr 1fr"><div class="ch">Main</div><div class="ch gn" style="text-align:center">🟢 Player Cap</div><div class="ch or" style="text-align:center">🟡 Banker Cap</div>';
+    MAINS.forEach(function(m2){
+      var c=combCaps[m2];
+      h+='<div class="cl cll">$'+(m2/1000)+'K</div>';
+      h+='<div class="cl" style="text-align:center"><span class="mn gn">$'+c.player.cap+'</span> <span class="dm">ea · pk@$'+c.player.peakAmt+'</span></div>';
+      h+='<div class="cl" style="text-align:center"><span class="mn or">$'+c.banker.cap+'</span> <span class="dm">ea · pk@$'+c.banker.peakAmt+'</span></div>';
+    });
+    h+='</div></div></div>';
+
+    // Borderline scenarios
+    h+='<div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:6px" class="bl"><span>⚖️</span> Borderline Hands — Would You Bank?</div>';
+    h+='<div style="font-size:11px;color:#94a3b8;margin-bottom:12px;line-height:1.5">These all sit within ±$5 EG of zero. One wrong read and you\'re paying to bank.</div>';
+    scenarios.forEach(function(s,i){
+      var pos=s.eg>0,thin=pos&&s.eg<2;
+      var bc=!pos?"#dc2626":thin?"#f59e0b":"#10b981";
+      var tag=!pos?"PASS":thin?"THIN":"BANK";
+      var mt=s.pl>s.bk?"P-heavy":s.bk>s.pl?"B-heavy":"50/50";
+      var bg=i%2===0?"#1e293b":"#0f172a";
+      h+='<div class="sc" style="border-left:3px solid '+bc+';background:'+bg+'">';
+      h+='<div style="flex:1;min-width:0"><div class="sn">'+s.note+'</div><div class="sd">B:'+s.bk+' P:'+s.pl+' D:'+s.dr+' Pa:'+s.pa+' · '+mt+'</div></div>';
+      h+='<div style="text-align:right;flex-shrink:0"><div class="se" style="color:'+bc+'">'+(s.eg>0?"+":"")+s.eg+'</div><div class="sg" style="color:'+bc+';background:'+bc+'18">'+tag+'</div></div></div>';
+    });
+  }
+
+  h+='</div>';
+  app.innerHTML=h;
+  setTimeout(buildChart,60);
+}
+
+// ── BUILD CHART ──
+function buildChart(){
+  if(activeChart){activeChart.destroy();activeChart=null}
+  var canvas=document.getElementById("chart1");
+  if(!canvas)return;
+  var t=S.tab,m=S.main,data,tickStep,xFmt;
+
+  if(t==="DRAGON"){
+    data=genDragonData(m);
+    tickStep=500;
+    xFmt=function(v){return "$"+(v/1000)+"K"};
+  } else if(t==="PANDA"){
+    data=genPandaData(m);
+    tickStep=500;
+    xFmt=function(v){return "$"+(v/1000)+"K"};
+  } else {
+    data=genCombinedData(m);
+    tickStep=250;
+    xFmt=function(v){return "$"+v};
+  }
+
+  var datasets=[];
+  if(S.showP) datasets.push({
+    label:"Player $"+(m/1000)+"K",data:data.pD,
+    borderColor:"#10b981",borderWidth:2.5,pointRadius:0,tension:.3,fill:false
+  });
+  if(S.showB) datasets.push({
+    label:"Banker $"+(m/1000)+"K",data:data.bD,
+    borderColor:"#f59e0b",borderWidth:2.5,borderDash:[6,3],pointRadius:0,tension:.3,fill:false
+  });
+
+  activeChart=new Chart(canvas,{
+    type:"line",
+    data:{datasets:datasets},
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      animation:{duration:250},
+      interaction:{mode:"index",intersect:false},
+      scales:{
+        x:{
+          type:"linear",
+          min:0,
+          max:data.max,
+          ticks:{
+            color:"#64748b",
+            font:{size:10},
+            stepSize:tickStep,
+            callback:function(v){return xFmt(v)},
+            maxRotation:0
+          },
+          grid:{color:"rgba(30,41,59,0.4)",lineWidth:1}
+        },
+        y:{
+          ticks:{color:"#64748b",font:{size:10}},
+          grid:{color:"rgba(30,41,59,0.6)",lineWidth:1}
+        }
+      },
+      plugins:{
+        legend:{
+          labels:{color:"#94a3b8",font:{size:11},usePointStyle:true,pointStyle:"line"}
+        },
+        tooltip:{
+          backgroundColor:"#1e293b",borderColor:"#334155",borderWidth:1,
+          titleColor:"#94a3b8",bodyColor:"#e2e8f0",titleFont:{weight:"bold"},
+          callbacks:{
+            title:function(items){return "$"+items[0].parsed.x},
+            label:function(ctx){return ctx.dataset.label+": "+(ctx.parsed.y>0?"+":"")+ctx.parsed.y.toFixed(1)}
+          }
+        }
+      }
+    }
+  });
+}
+
+// ── EVENT HANDLERS ──
+window.setTab=function(t){S.tab=t;render()};
+window.setMain=function(m){S.main=m;render()};
+window.toggleP=function(){S.showP=!S.showP;render()};
+window.toggleB=function(){S.showB=!S.showB;render()};
+
+// ── BOOT ──
+render();
+</script>
+</body>
+</html>
